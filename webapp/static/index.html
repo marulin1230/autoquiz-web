@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>autoquiz 本地服务</title>
+<style>
+:root{
+  --bg:#0a0e14; --bg2:#0f1622; --card:#131b28; --line:#1f2b3d;
+  --cyan:#3dd6f5; --blue:#4f8cff; --green:#2ee6a8; --red:#ff5c6c;
+  --amber:#ffb84f; --txt:#d7e2f0; --mut:#7c8aa0;
+  --mono:'Consolas','JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:'Microsoft YaHei UI',system-ui,sans-serif;min-height:100vh;
+  background-image:radial-gradient(1200px 600px at 70% -10%, rgba(61,214,245,.08), transparent),
+                   radial-gradient(900px 500px at 10% 110%, rgba(79,140,255,.08), transparent);}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
+header{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:20px}
+h1{font-size:22px;font-weight:600;letter-spacing:.5px}
+h1 b{color:var(--cyan)}
+.sub{color:var(--mut);font-size:12px;margin-top:4px}
+.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;left:0;top:0;height:2px;width:100%;background:linear-gradient(90deg,var(--cyan),transparent)}
+.num{font-family:var(--mono);font-size:30px;font-weight:700;color:var(--cyan)}
+.card .lbl{color:var(--mut);font-size:12px;margin-top:6px}
+.card .lbl b{color:var(--txt)}
+.row{display:flex;gap:12px;margin-bottom:20px}
+.col{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.col h3{font-size:13px;color:var(--mut);font-weight:500;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.col h3 .tag{color:var(--cyan);font-family:var(--mono)}
+.list{max-height:300px;overflow:auto}
+.list::-webkit-scrollbar{width:6px}
+.list::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #16202e;font-size:13px;align-items:baseline}
+.item:last-child{border-bottom:none}
+.item .ans{font-family:var(--mono);color:var(--cyan);white-space:nowrap}
+.item .stem{color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .ok{color:var(--green)} .item .bad{color:var(--red)} .item .un{color:var(--amber)}
+.muted{color:var(--mut);font-size:12px}
+.switch{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:20px}
+.switch .t{font-size:13px} .switch .d{color:var(--mut);font-size:12px;margin-top:2px}
+.tg{position:relative;width:46px;height:26px;flex:none;cursor:pointer}
+.tg input{display:none}
+.tg .sl{position:absolute;inset:0;background:#1c2836;border-radius:20px;transition:.2s}
+.tg .sl::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#64748b;transition:.2s}
+.tg input:checked + .sl{background:rgba(61,214,245,.25)}
+.tg input:checked + .sl::after{transform:translateX(20px);background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.logline{font-family:var(--mono);font-size:11px;color:var(--mut);padding:3px 0;border-bottom:1px dashed #16202e}
+.logline .tm{color:#55647a}
+.logline .k{color:var(--cyan)}
+footer{color:var(--mut);font-size:11px;margin-top:24px;text-align:center}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.row{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>autoquiz <b>本地服务</b></h1>
+      <div class="sub">题库匹配 · DeepSeek 搜题 · 浏览器插件对接</div>
+    </div>
+    <div class="status"><span class="dot"></span><span id="srv">连接中…</span></div>
+  </header>
+
+  <div class="grid" id="stats"></div>
+
+  <div class="switch">
+    <div>
+      <div class="t">DeepSeek 搜题（题库未命中时调用 AI）</div>
+      <div class="d">关闭后，题库未命中的题将不联网、只返回“未命中”。</div>
+    </div>
+    <label class="tg"><input type="checkbox" id="searchSw" onchange="saveSearch()"><span class="sl"></span></label>
+  </div>
+
+  <div class="switch">
+    <div>
+      <div class="t">练习页未命中选A看答案 <span class="muted">（默认关）</span></div>
+      <div class="d">题库里没有这道题时，自动选 A 提交，让平台亮出正确答案，再把「题目 + 答案」记进题库（下次免费命中）。
+        只对练习页生效；代价是这道题会被判错（正确率 -1），适合刷题补库阶段开启。</div>
+    </div>
+    <label class="tg"><input type="checkbox" id="harvestSw" onchange="saveHarvest()"><span class="sl"></span></label>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <h3>最近答题 <span class="tag" id="recentN"></span></h3>
+      <div class="list" id="recent"></div>
+    </div>
+    <div class="col">
+      <h3>错题 <span class="tag" id="wrongN"></span></h3>
+      <div class="list" id="wrong"></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <h3>服务日志 <span class="tag">LOG</span></h3>
+    <div class="list" id="log"></div>
+  </div>
+
+  <footer>autoquiz local service · 端口 <span id="port"></span> · 插件地址 http://127.0.0.1:<span id="port2"></span>/api/answer</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+async function j(u){const r=await fetch(u);return r.json()}
+async function refresh(){
+  try{
+    const st=await j('/api/stats');
+    const s=await j('/api/settings');
+    const rc=await j('/api/recent?n=25');
+    const wr=await j('/api/wrong');
+    const lg=await j('/api/log');
+    $('srv').textContent='运行中 · 题库 '+st.total+' 条';
+    $('port').textContent=s.port; $('port2').textContent=s.port;
+    $('searchSw').checked=!!s.search_enabled;
+    $('harvestSw').checked=!!s.harvest_on_miss;
+
+    const src=st.by_source||{}, typ=st.by_type||{};
+    $('stats').innerHTML=
+      card(st.total,'题库总数','cyan')+
+      card((typ.single||0)+' / '+(typ.multi||0)+' / '+(typ.judge||0),'单选/多选/判断','blue')+
+      card(src.txt||0,'官方导入(txt)','green')+
+      card((src.ai||0)+(src.autocorrect||0),'AI/纠错产生','amber');
+
+    $('recentN').textContent=rc.length+' 条';
+    $('recent').innerHTML=rc.map(r=>{
+      const m=r.correct===true?'ok':(r.correct===false?'bad':'un');
+      return `<div class="item"><span class="ans">${esc(r.my_answer||'')}</span><span class="stem" title="${esc(r.stem||'')}">${esc(r.stem||'')}</span><span class="${m}">${r.correct===true?'✓':(r.correct===false?'✗':'?')}</span></div>`;
+    }).join('')||'<div class="muted">暂无记录</div>';
+
+    $('wrongN').textContent=wr.length+' 条';
+    $('wrong').innerHTML=wr.map(r=>`<div class="item"><span class="ans bad">${esc(r.my_answer||'')} → ${esc(r.correct_answer||'')}</span><span class="stem" title="${esc(r.stem||'')}">${esc(r.stem||'')}</span></div>`).join('')||'<div class="muted">暂无错题</div>';
+
+    $('log').innerHTML=[...lg].reverse().map(l=>`<div class="logline"><span class="tm">${esc(l.t)}</span> <span class="k">${esc(l.kind)}</span> ${esc(l.msg)}</div>`).join('')||'<div class="muted">暂无日志</div>';
+  }catch(e){$('srv').textContent='服务未连接';}
+}
+function card(n,l,c){return `<div class="card"><div class="num" style="color:var(--${c})">${n}</div><div class="lbl">${l}</div></div>`}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function saveSearch(){
+  await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({search_enabled:$('searchSw').checked})});
+  refresh();
+}
+async function saveHarvest(){
+  await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({harvest_on_miss:$('harvestSw').checked})});
+  refresh();
+}
+refresh(); setInterval(refresh,3000);
+</script>
+</body>
+</html>

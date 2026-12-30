@@ -1,0 +1,11 @@
+config.yaml
+data/
+bank/
+*.db*
+*.jsonl
+*.log
+*.zip
+.env*
+.venv/
+__pycache__/
+*.pyc

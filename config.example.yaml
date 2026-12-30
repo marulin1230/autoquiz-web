@@ -1,0 +1,9 @@
+search:
+  enabled: false
+  mode: ai
+  ai:
+    base_url: https://api.deepseek.com
+    api_key: ""
+    model: deepseek-chat
+practice:
+  harvest_on_miss: false
