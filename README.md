@@ -2,9 +2,7 @@
 
 Python 本地服务配合 Chrome 扩展，支持本地 SQLite 搜题、练习反馈和可选的 DeepSeek 查询。请从 [华电 e学网页入口](https://chdex.chdt.cn/app/wechat) 登录并进入练习。扩展沿用 chdex.chdt.cn 全域匹配。
 
-## [下载 Windows 免安装版 v1.3.6（含 54,570 道题）](https://github.com/marulin1230/autoquiz-web/releases/download/v1.3.6/AutoQuiz-v1.3.6.zip)
-
-[查看发布说明和 SHA-256 校验值](https://github.com/marulin1230/autoquiz-web/releases/tag/v1.3.6) · 约 31 MB · 无需安装 Python · 本地搜题无需 API Key
+## [下载 Windows 免安装版 v1.3.6](https://github.com/marulin1230/autoquiz-web/releases/download/v1.3.6/AutoQuiz-v1.3.6.zip)
 
 ### 方式一 · 直接使用便携版
 
